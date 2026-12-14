@@ -34,13 +34,11 @@
             <array>
                 <string>public.file-url</string>
                 <string>NSFilenamesPboardType</string>
-                <string>public.utf8-plain-text</string>
             </array>
-            <key>NSRequiredContext</key>
-            <dict>
-                <key>NSServiceCategory</key>
-                <string>public.file-url</string>
-            </dict>
+            <key>NSSendFileTypes</key>
+            <array>
+                <string>public.item</string>
+            </array>
         </dict>
     </array>
 </dict>
