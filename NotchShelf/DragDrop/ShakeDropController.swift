@@ -17,6 +17,7 @@ final class ShakeDropController {
 
         if panel == nil {
             panel = ShakeDropPanel(
+                store: store,
                 onFilesDropped: { [weak self] urls in
                     self?.store.add(urls: urls)
                 },
