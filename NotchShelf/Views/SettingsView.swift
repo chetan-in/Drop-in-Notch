@@ -77,7 +77,7 @@ struct SettingsView: View {
                 }
 
                 Section("Behavior") {
-                    Toggle("Remove everything from notch on drop", isOn: $settings.removeAllOnDrop)
+                    Toggle("Show Clear All icon in notch", isOn: $settings.showClearAllButton)
                     Toggle("Start on login", isOn: $settings.launchAtLogin)
                     Toggle("Auto-expand when dragging files", isOn: $settings.autoExpandOnDrag)
                     Toggle("Auto-hide when all items are removed", isOn: $settings.autoHideWhenEmpty)

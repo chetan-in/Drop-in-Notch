@@ -70,8 +70,8 @@ final class ShelfSettings: ObservableObject {
         didSet { defaults.set(glowOffset, forKey: Keys.glowOffset) }
     }
 
-    @Published var removeAllOnDrop: Bool {
-        didSet { defaults.set(removeAllOnDrop, forKey: Keys.removeAllOnDrop) }
+    @Published var showClearAllButton: Bool {
+        didSet { defaults.set(showClearAllButton, forKey: Keys.showClearAllButton) }
     }
 
     @Published var launchAtLogin: Bool {
@@ -101,7 +101,7 @@ final class ShelfSettings: ObservableObject {
         static let glowDuration = "NotchShelf.settings.glowDuration"
         static let glowDelay = "NotchShelf.settings.glowDelay"
         static let glowOffset = "NotchShelf.settings.glowOffset"
-        static let removeAllOnDrop = "NotchShelf.settings.removeAllOnDrop"
+        static let showClearAllButton = "NotchShelf.settings.showClearAllButton"
         static let launchAtLogin = "NotchShelf.settings.launchAtLogin"
         static let autoExpandOnDrag = "NotchShelf.settings.autoExpandOnDrag"
         static let autoHideWhenEmpty = "NotchShelf.settings.autoHideWhenEmpty"
@@ -118,7 +118,7 @@ final class ShelfSettings: ObservableObject {
         self.glowDuration = defaults.object(forKey: Keys.glowDuration) != nil ? defaults.double(forKey: Keys.glowDuration) : 2.0
         self.glowDelay = defaults.object(forKey: Keys.glowDelay) != nil ? defaults.double(forKey: Keys.glowDelay) : 0.25
         self.glowOffset = defaults.object(forKey: Keys.glowOffset) != nil ? defaults.double(forKey: Keys.glowOffset) : 2.0
-        self.removeAllOnDrop = defaults.bool(forKey: Keys.removeAllOnDrop)
+        self.showClearAllButton = defaults.object(forKey: Keys.showClearAllButton) != nil ? defaults.bool(forKey: Keys.showClearAllButton) : true
         self.launchAtLogin = defaults.bool(forKey: Keys.launchAtLogin)
         self.autoExpandOnDrag = defaults.object(forKey: Keys.autoExpandOnDrag) != nil ? defaults.bool(forKey: Keys.autoExpandOnDrag) : true
         self.autoHideWhenEmpty = defaults.bool(forKey: Keys.autoHideWhenEmpty)
@@ -138,7 +138,7 @@ final class ShelfSettings: ObservableObject {
         glowDuration = 2.0
         glowDelay = 0.25
         glowOffset = 2.0
-        removeAllOnDrop = false
+        showClearAllButton = true
         launchAtLogin = false
         autoExpandOnDrag = true
         autoHideWhenEmpty = false

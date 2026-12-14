@@ -182,6 +182,20 @@ struct NotchContainerView: View {
                 .buttonStyle(.plain)
             }
 
+            if settings.showClearAllButton && store.hasAnyContent {
+                Button {
+                    confirmAndClearAll()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .frame(width: 22, height: 22)
+                        .background(Color.red.opacity(0.35), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Remove all items from notch")
+            }
+
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 11, weight: .semibold))
@@ -335,6 +349,20 @@ struct NotchContainerView: View {
         store.addNote(text)
         noteDraft.text = ""
         store.isEditingNote = false
+    }
+
+    private func confirmAndClearAll() {
+        let alert = NSAlert()
+        alert.messageText = "Remove everything from NotchShelf?"
+        alert.informativeText = "This will remove all files, folders, and notes from the notch."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Remove All")
+        alert.addButton(withTitle: "Cancel")
+
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            store.clearAll()
+        }
     }
 }
 

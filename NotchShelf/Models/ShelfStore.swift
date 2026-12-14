@@ -54,10 +54,6 @@ final class ShelfStore: ObservableObject {
     func add(urls: [URL]) {
         guard !urls.isEmpty else { return }
 
-        if settings.removeAllOnDrop && hasAnyContent {
-            clearAll()
-        }
-
         var existingURLs = Set(items.map { $0.url.standardizedFileURL })
         var addedItems: [ShelfItem] = []
 

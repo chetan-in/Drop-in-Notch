@@ -39,7 +39,7 @@
 - [x] Settings - Change the glow animation duration.
 - [x] Settings - Change the glow animation delay.
 - [x] Settings - Change the glow animation offset.
-- [x] Settings - Toggle for remove everything from notch on drop.
+- [x] Settings - Toggle for Clear All icon in notch (with confirmation dialog).
 - [x] Settings - Toggle for start on login.
 - [x] Settings - Toggle for auto expand when dragging files over the expanded notch.
 - [x] Settings - Toggle for auto hide when all items are removed from notch. 
