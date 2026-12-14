@@ -6,6 +6,7 @@ import SwiftUI
 struct ShelfItemCard: View {
     let item: ShelfItem
     let onRemove: () -> Void
+    let onDragStarted: () -> Void
     let onDragCompleted: (NSDragOperation) -> Void
 
     @StateObject private var hoverModel = CardHoverModel()
@@ -36,6 +37,7 @@ struct ShelfItemCard: View {
                 DragOutSourceView(
                     url: item.url,
                     dragImage: thumbnailImageNS,
+                    onDragStarted: onDragStarted,
                     onDragCompleted: onDragCompleted
                 )
             }
@@ -78,12 +80,14 @@ private final class CardHoverModel: ObservableObject {
 private struct DragOutSourceView: NSViewRepresentable {
     let url: URL
     let dragImage: NSImage
+    let onDragStarted: () -> Void
     let onDragCompleted: (NSDragOperation) -> Void
 
     func makeNSView(context: Context) -> DragSourceNSView {
         let view = DragSourceNSView()
         view.url = url
         view.dragImage = dragImage
+        view.onDragStarted = onDragStarted
         view.onDragCompleted = onDragCompleted
         return view
     }
@@ -91,6 +95,7 @@ private struct DragOutSourceView: NSViewRepresentable {
     func updateNSView(_ nsView: DragSourceNSView, context: Context) {
         nsView.url = url
         nsView.dragImage = dragImage
+        nsView.onDragStarted = onDragStarted
         nsView.onDragCompleted = onDragCompleted
     }
 }
@@ -99,10 +104,20 @@ private struct DragOutSourceView: NSViewRepresentable {
 private final class DragSourceNSView: NSView, NSDraggingSource {
     var url: URL?
     var dragImage: NSImage?
+    var onDragStarted: (() -> Void)?
     var onDragCompleted: ((NSDragOperation) -> Void)?
 
     private var mouseDownLocation: NSPoint?
     private let dragThreshold: CGFloat = 4
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        // Leave the top-right corner unobstructed so the SwiftUI remove ("X") button receives clicks.
+        if local.x >= bounds.maxX - 22 && local.y >= bounds.maxY - 22 {
+            return nil
+        }
+        return super.hitTest(point)
+    }
 
     override func mouseDown(with event: NSEvent) {
         mouseDownLocation = convert(event.locationInWindow, from: nil)
@@ -127,6 +142,7 @@ private final class DragSourceNSView: NSView, NSDraggingSource {
         )
         draggingItem.setDraggingFrame(frame, contents: image)
 
+        onDragStarted?()
         beginDraggingSession(with: [draggingItem], event: event, source: self)
     }
 

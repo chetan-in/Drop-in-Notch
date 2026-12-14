@@ -47,9 +47,6 @@ struct NotchContainerView: View {
                 width: store.isExpanded ? ScreenGeometry.expandedSize.width : collapsed.width,
                 height: store.isExpanded ? ScreenGeometry.expandedSize.height : collapsed.height
             )
-            .background {
-                DropZoneView(store: store)
-            }
             .clipShape(RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous))
             .animation(.spring(response: 0.32, dampingFraction: 0.8), value: store.isExpanded)
             .animation(.easeInOut(duration: 0.15), value: store.isDropTargeted)
@@ -126,7 +123,11 @@ struct NotchContainerView: View {
                             onRemove: {
                                 store.remove(id: item.id)
                             },
+                            onDragStarted: {
+                                store.isDraggingOut = true
+                            },
                             onDragCompleted: { operation in
+                                store.isDraggingOut = false
                                 store.handleDragOutCompleted(for: item.id, operation: operation)
                             }
                         )

@@ -23,6 +23,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
         let rootView = NotchContainerView(store: store)
         let panel = NotchPanel(screen: screen, rootView: rootView)
+        panel.configureDropHandlers(
+            onDropTargetedChanged: { [weak self] targeted in
+                self?.store.isDropTargeted = targeted
+            },
+            onFilesDropped: { [weak self] urls in
+                self?.store.add(urls: urls)
+                self?.store.isDropTargeted = false
+            }
+        )
         panel.orderFrontRegardless()
         notchPanel = panel
 

@@ -26,7 +26,7 @@ struct DropZoneView: NSViewRepresentable {
 
 /// AppKit `NSView` implementing `NSDraggingDestination` for `NSPasteboard.PasteboardType.fileURL`.
 @MainActor
-final class DropTargetNSView: NSView {
+class DropTargetNSView: NSView {
     var onDropTargetedChanged: ((Bool) -> Void)?
     var onFilesDropped: (([URL]) -> Void)?
 

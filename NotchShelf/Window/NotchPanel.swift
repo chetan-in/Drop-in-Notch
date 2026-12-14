@@ -1,9 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// Custom container `NSView` that passes clicks outside the active pill/shelf rect through to underlying windows.
+/// Custom container `NSView` that passes clicks outside the active pill/shelf rect through to underlying windows
+/// while acting as the ancestor `NSDraggingDestination` for the entire shelf.
 @MainActor
-final class NotchHitTestView: NSView {
+final class NotchHitTestView: DropTargetNSView {
     var activeHitRect: NSRect = .zero
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -75,6 +76,15 @@ final class NotchPanel: NSPanel {
 
         contentView = hitTestContainer
         self.hostingView = hosting
+    }
+
+    /// Configures file drop callbacks on the panel's root `DropTargetNSView`.
+    func configureDropHandlers(
+        onDropTargetedChanged: @escaping (Bool) -> Void,
+        onFilesDropped: @escaping ([URL]) -> Void
+    ) {
+        hitTestContainer.onDropTargetedChanged = onDropTargetedChanged
+        hitTestContainer.onFilesDropped = onFilesDropped
     }
 
     /// Updates the panel's target screen without animating `NSWindow.frame`.

@@ -8,6 +8,7 @@ final class ShelfStore: ObservableObject {
     @Published private(set) var items: [ShelfItem] = []
     @Published var isExpanded: Bool = false
     @Published var isDropTargeted: Bool = false
+    @Published var isDraggingOut: Bool = false
     @Published var activeScreen: NSScreen?
     @Published var autoRemoveOnDragOut: Bool {
         didSet {
