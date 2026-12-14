@@ -3,7 +3,7 @@ import Combine
 import os
 import SwiftUI
 
-/// Manages the `NotchPanel` lifecycle, `ShelfStore`, multi-monitor updates, and global `DragMonitor`.
+/// Manages the `NotchPanel` lifecycle, `ShelfStore`, multi-monitor updates, Finder Services, and `DragMonitor`.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let store = ShelfStore()
@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        NSApp.servicesProvider = self
+        NSUpdateDynamicServices()
 
         guard let screen = store.activeScreen ?? ScreenGeometry.targetScreen() else {
             logger.error("No NSScreen available at launch; NotchPanel not created.")
@@ -29,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             },
             onFilesDropped: { [weak self] urls in
                 self?.store.add(urls: urls)
+                self?.store.isDropTargeted = false
+            },
+            onTextDropped: { [weak self] text in
+                self?.store.addNote(text)
                 self?.store.isDropTargeted = false
             }
         )
@@ -49,11 +55,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         dragMonitor?.stop()
     }
 
+    /// Finder / macOS Services entry point for right-click -> Services -> "Add to NotchShelf".
+    @objc func addToNotch(
+        _ pboard: NSPasteboard,
+        userData: String?,
+        error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        if let urls = pboard.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [URL], !urls.isEmpty {
+            store.add(urls: urls)
+            logger.info("Added \(urls.count) item(s) via Finder Services.")
+            return
+        }
+
+        if let text = pboard.string(forType: .string),
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            store.addNote(text)
+            logger.info("Added text note via macOS Services.")
+        }
+    }
+
     private func observeStore() {
         store.$isExpanded
             .removeDuplicates()
             .sink { [weak self] expanded in
-                self?.repositionPanel(isExpanded: expanded)
+                guard let self else { return }
+                if !expanded {
+                    self.store.isEditingNote = false
+                }
+                self.repositionPanel(isExpanded: expanded)
+            }
+            .store(in: &cancellables)
+
+        store.$isEditingNote
+            .removeDuplicates()
+            .sink { [weak self] editing in
+                guard let self, let panel = self.notchPanel else { return }
+                panel.allowsKeyInput = editing
+                if editing {
+                    panel.makeKey()
+                }
             }
             .store(in: &cancellables)
 

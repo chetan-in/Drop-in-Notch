@@ -18,5 +18,30 @@
     <string>13.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSServices</key>
+    <array>
+        <dict>
+            <key>NSMenuItem</key>
+            <dict>
+                <key>default</key>
+                <string>Add to NotchShelf</string>
+            </dict>
+            <key>NSMessage</key>
+            <string>addToNotch</string>
+            <key>NSPortName</key>
+            <string>NotchShelf</string>
+            <key>NSSendTypes</key>
+            <array>
+                <string>public.file-url</string>
+                <string>NSFilenamesPboardType</string>
+                <string>public.utf8-plain-text</string>
+            </array>
+            <key>NSRequiredContext</key>
+            <dict>
+                <key>NSServiceCategory</key>
+                <string>public.file-url</string>
+            </dict>
+        </dict>
+    </array>
 </dict>
 </plist>

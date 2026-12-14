@@ -11,10 +11,14 @@ struct NotchShelfApp: App {
                 appDelegate.store.toggleExpanded()
             }
 
+            Button("Paste Note to Shelf") {
+                appDelegate.store.pasteNoteFromClipboard()
+            }
+
             Button("Clear All") {
                 appDelegate.store.clearAll()
             }
-            .disabled(appDelegate.store.items.isEmpty)
+            .disabled(!appDelegate.store.hasAnyContent)
 
             Toggle(
                 "Auto-Remove After Drag",

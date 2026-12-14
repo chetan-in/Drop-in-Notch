@@ -140,7 +140,7 @@ final class DragMonitor {
 
         if store.isExpanded {
             let keepOpenRect = panelFrame.insetBy(dx: -12, dy: -12)
-            if keepOpenRect.contains(mouseLocation) || store.isDropTargeted || store.isDraggingOut {
+            if keepOpenRect.contains(mouseLocation) || store.isDropTargeted || store.isDraggingOut || store.isEditingNote {
                 cancelScheduledCollapse()
             } else {
                 scheduleCollapse(immediate: force)
@@ -154,7 +154,7 @@ final class DragMonitor {
     private func scheduleCollapse(immediate: Bool) {
         if immediate {
             cancelScheduledCollapse()
-            if !store.isDropTargeted && !store.isDraggingOut {
+            if !store.isDropTargeted && !store.isDraggingOut && !store.isEditingNote {
                 store.setExpanded(false)
             }
             return
@@ -164,7 +164,7 @@ final class DragMonitor {
         let workItem = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.collapseWorkItem = nil
-            if !self.store.isDropTargeted && !self.store.isDraggingOut {
+            if !self.store.isDropTargeted && !self.store.isDraggingOut && !self.store.isEditingNote {
                 self.store.setExpanded(false)
             }
         }

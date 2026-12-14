@@ -1,9 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Animated SwiftUI container transitioning smoothly between the collapsed notch pill and expanded shelf.
+/// Animated SwiftUI container transitioning smoothly between the collapsed notch pill and expanded shelf,
+/// with Files/Notes tabs and continuous edge glow when items are parked in the notch.
 struct NotchContainerView: View {
     @ObservedObject var store: ShelfStore
+    @StateObject private var noteDraft = NoteDraftModel()
 
     var body: some View {
         let screen = store.activeScreen ?? ScreenGeometry.targetScreen()
@@ -16,78 +18,166 @@ struct NotchContainerView: View {
         let notchHeight = screen.map { ScreenGeometry.notchSize(on: $0).height }
             ?? ScreenGeometry.fallbackPillSize.height
 
-        ZStack(alignment: .top) {
-            Color.clear
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !store.hasAnyContent)) { context in
+            let glowStrength = glowLevel(at: context.date)
 
             ZStack(alignment: .top) {
-                RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
-                    .fill(Color.black.opacity(0.92))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
-                            .fill(store.isDropTargeted ? Color.accentColor.opacity(0.14) : Color.clear)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
-                            .strokeBorder(
-                                store.isDropTargeted
-                                    ? Color.accentColor
-                                    : Color.white.opacity(store.isExpanded ? 0.14 : 0),
-                                lineWidth: store.isDropTargeted ? 2 : 1
-                            )
-                    )
+                Color.clear
 
-                if store.isExpanded {
-                    expandedContent(topInset: notchHeight)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-                } else if !store.items.isEmpty {
-                    collapsedBadge
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                        .padding(.trailing, 8)
+                ZStack(alignment: .top) {
+                    RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
+                        .fill(Color.black.opacity(0.92))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
+                                .fill(store.isDropTargeted ? Color.accentColor.opacity(0.14) : Color.clear)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
+                                .strokeBorder(
+                                    edgeBorderColor(glowStrength: glowStrength),
+                                    lineWidth: edgeBorderWidth(glowStrength: glowStrength)
+                                )
+                        )
+                        .shadow(
+                            color: store.hasAnyContent
+                                ? Color.accentColor.opacity(0.25 + 0.55 * glowStrength)
+                                : .clear,
+                            radius: store.hasAnyContent ? (4 + 8 * glowStrength) : 0
+                        )
+
+                    if store.isExpanded {
+                        expandedContent(topInset: notchHeight)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                    }
                 }
+                .frame(
+                    width: store.isExpanded ? ScreenGeometry.expandedSize.width : collapsed.width,
+                    height: store.isExpanded ? ScreenGeometry.expandedSize.height : collapsed.height
+                )
+                .clipShape(RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous))
+                .animation(.spring(response: 0.32, dampingFraction: 0.8), value: store.isExpanded)
+                .animation(.easeInOut(duration: 0.15), value: store.isDropTargeted)
             }
             .frame(
-                width: store.isExpanded ? ScreenGeometry.expandedSize.width : collapsed.width,
-                height: store.isExpanded ? ScreenGeometry.expandedSize.height : collapsed.height
+                width: ScreenGeometry.expandedSize.width,
+                height: ScreenGeometry.expandedSize.height,
+                alignment: .top
             )
-            .clipShape(RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous))
-            .animation(.spring(response: 0.32, dampingFraction: 0.8), value: store.isExpanded)
-            .animation(.easeInOut(duration: 0.15), value: store.isDropTargeted)
         }
-        .frame(
-            width: ScreenGeometry.expandedSize.width,
-            height: ScreenGeometry.expandedSize.height,
-            alignment: .top
-        )
     }
 
-    private var collapsedBadge: some View {
-        Text("\(store.items.count)")
-            .font(.system(size: 10, weight: .semibold, design: .rounded))
-            .foregroundStyle(.white.opacity(0.9))
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(Color.accentColor.opacity(0.85), in: Capsule())
+    private func glowLevel(at date: Date) -> Double {
+        guard store.hasAnyContent else { return 0 }
+        // Continuous 2-second fade-in / fade-out cycle.
+        let phase = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.0)
+        return 0.5 - 0.5 * cos(phase * .pi)
+    }
+
+    private func edgeBorderColor(glowStrength: Double) -> Color {
+        if store.isDropTargeted {
+            return Color.accentColor
+        }
+        if store.hasAnyContent {
+            return Color.accentColor.opacity(0.3 + 0.7 * glowStrength)
+        }
+        return Color.white.opacity(store.isExpanded ? 0.14 : 0)
+    }
+
+    private func edgeBorderWidth(glowStrength: Double) -> CGFloat {
+        if store.isDropTargeted {
+            return 2
+        }
+        if store.hasAnyContent {
+            return 1.2 + 1.2 * glowStrength
+        }
+        return 1
     }
 
     @ViewBuilder
     private func expandedContent(topInset: CGFloat) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 8) {
             Spacer()
                 .frame(height: max(12, topInset))
 
-            if store.items.isEmpty {
-                emptyStateView
+            tabHeader
+
+            if store.activeTab == .files {
+                if store.items.isEmpty {
+                    filesEmptyStateView
+                } else {
+                    shelfItemsView
+                }
             } else {
-                shelfItemsView
+                notesTabView
             }
         }
-        .padding(.bottom, 12)
+        .padding(.bottom, 10)
     }
 
-    private var emptyStateView: some View {
-        VStack(spacing: 6) {
+    private var tabHeader: some View {
+        HStack(spacing: 8) {
+            ForEach(ShelfTab.allCases, id: \.self) { tab in
+                let isSelected = store.activeTab == tab
+                let count = tab == .files ? store.items.count : store.notes.count
+                Button {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        store.activeTab = tab
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: tab == .files ? "folder.fill" : "note.text")
+                            .font(.system(size: 10))
+                        Text("\(tab.rawValue)\(count > 0 ? " (\(count))" : "")")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundStyle(isSelected ? .white : .white.opacity(0.6))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(
+                        Capsule()
+                            .fill(isSelected ? Color.accentColor.opacity(0.85) : Color.white.opacity(0.08))
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer()
+
+            if store.activeTab == .notes {
+                Button {
+                    store.pasteNoteFromClipboard()
+                } label: {
+                    Label("Paste", systemImage: "doc.on.clipboard")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.white.opacity(0.1), in: Capsule())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    store.isEditingNote.toggle()
+                    if !store.isEditingNote {
+                        noteDraft.text = ""
+                    }
+                } label: {
+                    Image(systemName: store.isEditingNote ? "xmark" : "plus")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .frame(width: 22, height: 22)
+                        .background(Color.white.opacity(0.12), in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var filesEmptyStateView: some View {
+        VStack(spacing: 5) {
             Image(systemName: store.isDropTargeted ? "arrow.down.circle.fill" : "tray.and.arrow.down")
-                .font(.system(size: 24))
+                .font(.system(size: 22))
                 .foregroundStyle(store.isDropTargeted ? Color.accentColor : Color.white.opacity(0.68))
 
             Text(store.isDropTargeted ? "Release to drop onto shelf" : "Drop files or folders here")
@@ -111,7 +201,7 @@ struct NotchContainerView: View {
                     store.isDropTargeted ? Color.accentColor.opacity(0.8) : Color.white.opacity(0.16)
                 )
                 .padding(.horizontal, 16)
-                .padding(.vertical, 4)
+                .padding(.vertical, 2)
         }
     }
 
@@ -136,7 +226,7 @@ struct NotchContainerView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 6)
+                .padding(.vertical, 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .opacity(store.isDropTargeted ? 0.35 : 1.0)
@@ -152,4 +242,82 @@ struct NotchContainerView: View {
             }
         }
     }
+
+    @ViewBuilder
+    private var notesTabView: some View {
+        if store.isEditingNote {
+            HStack(spacing: 8) {
+                TextField("Type a quick note...", text: $noteDraft.text)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit {
+                        commitNote()
+                    }
+
+                Button("Save") {
+                    commitNote()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(noteDraft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if store.notes.isEmpty {
+            VStack(spacing: 5) {
+                Image(systemName: "note.text.badge.plus")
+                    .font(.system(size: 22))
+                    .foregroundStyle(.white.opacity(0.68))
+                Text("No text notes yet")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.8))
+                Text("Click Paste, +, or drag selected text onto the notch")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.48))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 16)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(store.notes) { note in
+                        TextNoteCard(
+                            note: note,
+                            onCopy: {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(note.text, forType: .string)
+                            },
+                            onRemove: {
+                                store.removeNote(id: note.id)
+                            },
+                            onDragStarted: {
+                                store.isDraggingOut = true
+                            },
+                            onDragCompleted: { operation in
+                                store.isDraggingOut = false
+                                if store.autoRemoveOnDragOut, !operation.isEmpty {
+                                    store.removeNote(id: note.id)
+                                }
+                            }
+                        )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func commitNote() {
+        let text = noteDraft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        store.addNote(text)
+        noteDraft.text = ""
+        store.isEditingNote = false
+    }
+}
+
+@MainActor
+private final class NoteDraftModel: ObservableObject {
+    @Published var text: String = ""
 }

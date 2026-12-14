@@ -22,3 +22,11 @@
 - [x] Persist shelf items across app restarts using Security-Scoped Bookmarks in `UserDefaults`.
 - [x] Handle multi-monitor setups (follow active screen or primary screen cleanly).
 - [x] Add empty state UI and visual drop highlight when dragging files over the expanded notch.
+
+## Milestone 5: New Feature & UI Refresh
+- [x] Add feature to add text notes to the shelf like clipboard.
+- [x] Add a tab to switch between files and text notes.
+- [x] When right click on file or folder show option to add them to the notch.
+- [x] When item is in the notch make edges of the notch glow for 2 secs with animation.
+
+

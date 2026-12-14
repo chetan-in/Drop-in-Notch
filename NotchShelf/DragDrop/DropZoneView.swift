@@ -19,22 +19,29 @@ struct DropZoneView: NSViewRepresentable {
                 store?.isDropTargeted = false
             }
         }
+        view.onTextDropped = { [weak store] text in
+            Task { @MainActor in
+                store?.addNote(text)
+                store?.isDropTargeted = false
+            }
+        }
         return view
     }
 
     func updateNSView(_ nsView: DropTargetNSView, context: Context) {}
 }
 
-/// AppKit `NSView` implementing `NSDraggingDestination` for `NSPasteboard.PasteboardType.fileURL`.
+/// AppKit `NSView` implementing `NSDraggingDestination` for file URLs and dragged text.
 @MainActor
 class DropTargetNSView: NSView {
     var onDropTargetedChanged: ((Bool) -> Void)?
     var onFilesDropped: (([URL]) -> Void)?
+    var onTextDropped: ((String) -> Void)?
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "DropTargetNSView")
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        registerForDraggedTypes([.fileURL])
+        registerForDraggedTypes([.fileURL, .string])
     }
 
     @available(*, unavailable)
@@ -43,16 +50,16 @@ class DropTargetNSView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard canReadFileURLs(from: sender.draggingPasteboard) else {
+        guard canAcceptDrag(from: sender.draggingPasteboard) else {
             return []
         }
-        logger.debug("draggingEntered with file URL(s)")
+        logger.debug("draggingEntered with supported pasteboard payload")
         onDropTargetedChanged?(true)
         return .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard canReadFileURLs(from: sender.draggingPasteboard) else {
+        guard canAcceptDrag(from: sender.draggingPasteboard) else {
             return []
         }
         return .copy
@@ -67,12 +74,35 @@ class DropTargetNSView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let urls = extractFileURLs(from: sender.draggingPasteboard)
+        let pasteboard = sender.draggingPasteboard
         onDropTargetedChanged?(false)
-        logger.info("performDragOperation received \(urls.count) file URL(s)")
-        guard !urls.isEmpty else { return false }
-        onFilesDropped?(urls)
-        return true
+
+        let urls = extractFileURLs(from: pasteboard)
+        if !urls.isEmpty {
+            logger.info("performDragOperation received \(urls.count) file URL(s)")
+            onFilesDropped?(urls)
+            return true
+        }
+
+        if let text = pasteboard.string(forType: .string),
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            logger.info("performDragOperation received dragged text note")
+            onTextDropped?(text)
+            return true
+        }
+
+        return false
+    }
+
+    private func canAcceptDrag(from pasteboard: NSPasteboard) -> Bool {
+        if canReadFileURLs(from: pasteboard) {
+            return true
+        }
+        if let text = pasteboard.string(forType: .string),
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return true
+        }
+        return false
     }
 
     private func canReadFileURLs(from pasteboard: NSPasteboard) -> Bool {

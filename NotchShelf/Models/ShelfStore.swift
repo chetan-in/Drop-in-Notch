@@ -2,13 +2,22 @@ import AppKit
 import Foundation
 import os
 
-/// Central observable state for shelf items, expansion state, active screen, and bookmark persistence.
+/// Active tab in the expanded notch shelf.
+enum ShelfTab: String, CaseIterable {
+    case files = "Files"
+    case notes = "Notes"
+}
+
+/// Central observable state for shelf items, text notes, expansion state, active screen, and persistence.
 @MainActor
 final class ShelfStore: ObservableObject {
     @Published private(set) var items: [ShelfItem] = []
+    @Published private(set) var notes: [TextNote] = []
+    @Published var activeTab: ShelfTab = .files
     @Published var isExpanded: Bool = false
     @Published var isDropTargeted: Bool = false
     @Published var isDraggingOut: Bool = false
+    @Published var isEditingNote: Bool = false
     @Published var activeScreen: NSScreen?
     @Published var autoRemoveOnDragOut: Bool {
         didSet {
@@ -16,8 +25,13 @@ final class ShelfStore: ObservableObject {
         }
     }
 
+    var hasAnyContent: Bool {
+        !items.isEmpty || !notes.isEmpty
+    }
+
     private static let autoRemoveKey = "NotchShelf.autoRemoveOnDragOut"
     private static let bookmarksKey = "NotchShelf.savedBookmarks"
+    private static let notesKey = "NotchShelf.savedNotes"
 
     private let thumbnailService = ThumbnailService()
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "ShelfStore")
@@ -31,6 +45,7 @@ final class ShelfStore: ObservableObject {
         }
         self.activeScreen = ScreenGeometry.targetScreen()
         restoreSavedItems()
+        restoreSavedNotes()
     }
 
     /// Adds file/folder URLs to the shelf, skipping any standardized URL already present.
@@ -54,12 +69,41 @@ final class ShelfStore: ObservableObject {
         }
 
         if !addedItems.isEmpty {
+            activeTab = .files
             saveBookmarks()
             logger.info("Added \(addedItems.count) item(s) to shelf; total: \(self.items.count)")
             for item in addedItems {
                 loadThumbnail(for: item)
             }
         }
+    }
+
+    /// Adds a text note to the shelf, avoiding exact consecutive duplicates.
+    func addNote(_ rawText: String) {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        guard !notes.contains(where: { $0.text == trimmed }) else {
+            activeTab = .notes
+            return
+        }
+
+        notes.insert(TextNote(text: trimmed), at: 0)
+        activeTab = .notes
+        saveNotes()
+        logger.info("Added text note to shelf; total notes: \(self.notes.count)")
+    }
+
+    /// Adds the current system clipboard text as a note if available.
+    func pasteNoteFromClipboard() {
+        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+        addNote(text)
+    }
+
+    /// Removes a text note by its identifier.
+    func removeNote(id: UUID) {
+        notes.removeAll { $0.id == id }
+        saveNotes()
+        logger.info("Removed text note \(id.uuidString, privacy: .public); total notes: \(self.notes.count)")
     }
 
     /// Removes a single item by its identifier.
@@ -73,15 +117,17 @@ final class ShelfStore: ObservableObject {
         }
     }
 
-    /// Clears all items from the shelf.
+    /// Clears all files and notes from the shelf.
     func clearAll() {
-        guard !items.isEmpty else { return }
+        guard hasAnyContent else { return }
         for item in items {
             stopAccessingIfNeeded(url: item.url)
         }
         items.removeAll()
+        notes.removeAll()
         saveBookmarks()
-        logger.info("Cleared all items from shelf.")
+        saveNotes()
+        logger.info("Cleared all files and notes from shelf.")
     }
 
     /// Updates the shelf expansion state.
@@ -139,6 +185,22 @@ final class ShelfStore: ObservableObject {
     private func saveBookmarks() {
         let encoded = items.compactMap(\.bookmarkData)
         UserDefaults.standard.set(encoded, forKey: Self.bookmarksKey)
+    }
+
+    private func saveNotes() {
+        guard let data = try? JSONEncoder().encode(notes) else { return }
+        UserDefaults.standard.set(data, forKey: Self.notesKey)
+    }
+
+    private func restoreSavedNotes() {
+        guard let data = UserDefaults.standard.data(forKey: Self.notesKey),
+              let decoded = try? JSONDecoder().decode([TextNote].self, from: data) else {
+            return
+        }
+        notes = decoded
+        if !decoded.isEmpty {
+            logger.info("Restored \(decoded.count) text note(s).")
+        }
     }
 
     private func restoreSavedItems() {

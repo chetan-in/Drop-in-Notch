@@ -23,7 +23,10 @@ final class NotchPanel: NSPanel {
     private var hostingView: NSHostingView<AnyView>?
     private weak var currentScreen: NSScreen?
 
-    override var canBecomeKey: Bool { false }
+    /// Only enabled briefly while typing an inline text note so normal hover/drop never steals focus.
+    var allowsKeyInput: Bool = false
+
+    override var canBecomeKey: Bool { allowsKeyInput }
     override var canBecomeMain: Bool { false }
 
     init<Content: View>(screen: NSScreen, rootView: Content) {
@@ -80,13 +83,15 @@ final class NotchPanel: NSPanel {
         self.hostingView = hosting
     }
 
-    /// Configures file drop callbacks on the panel's root `DropTargetNSView`.
+    /// Configures file and text drop callbacks on the panel's root `DropTargetNSView`.
     func configureDropHandlers(
         onDropTargetedChanged: @escaping (Bool) -> Void,
-        onFilesDropped: @escaping ([URL]) -> Void
+        onFilesDropped: @escaping ([URL]) -> Void,
+        onTextDropped: @escaping (String) -> Void
     ) {
         hitTestContainer.onDropTargetedChanged = onDropTargetedChanged
         hitTestContainer.onFilesDropped = onFilesDropped
+        hitTestContainer.onTextDropped = onTextDropped
     }
 
     /// Updates the panel's target screen without animating `NSWindow.frame`.
