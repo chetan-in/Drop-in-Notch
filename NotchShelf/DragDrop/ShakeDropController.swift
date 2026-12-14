@@ -1,13 +1,12 @@
 import AppKit
 import os
 
-/// Manages the lifecycle, positioning, and auto-dismissal of the Shake & Drop floating panel.
+/// Manages the lifecycle and positioning of the Shake & Drop floating panel.
 @MainActor
 final class ShakeDropController {
     private let store: ShelfStore
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "ShakeDropController")
     private var panel: ShakeDropPanel?
-    private var dismissWorkItem: DispatchWorkItem?
 
     init(store: ShelfStore) {
         self.store = store
@@ -20,11 +19,9 @@ final class ShakeDropController {
             panel = ShakeDropPanel(
                 onFilesDropped: { [weak self] urls in
                     self?.store.add(urls: urls)
-                    self?.hide()
                 },
                 onTextDropped: { [weak self] text in
                     self?.store.addNote(text)
-                    self?.hide()
                 },
                 onCloseRequested: { [weak self] in
                     self?.hide()
@@ -44,13 +41,10 @@ final class ShakeDropController {
             panel.viewModel.isVisible = true
         }
 
-        scheduleAutoDismiss(after: 10.0)
         logger.debug("Displayed ShakeDropPanel near (\(Int(mouseLocation.x)), \(Int(mouseLocation.y)))")
     }
 
     func hide() {
-        dismissWorkItem?.cancel()
-        dismissWorkItem = nil
         guard let panel, panel.isVisible else { return }
 
         panel.viewModel.isVisible = false
@@ -58,18 +52,6 @@ final class ShakeDropController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) { [weak panel] in
             panel?.orderOut(nil)
         }
-    }
-
-    private func scheduleAutoDismiss(after seconds: TimeInterval) {
-        dismissWorkItem?.cancel()
-        let item = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            if self.panel?.viewModel.isDropTargeted == false {
-                self.hide()
-            }
-        }
-        dismissWorkItem = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
     }
 
     private func computeFrame(near point: NSPoint) -> NSRect {
