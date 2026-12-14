@@ -193,8 +193,8 @@ final class DragMonitor {
             height: collapsedLocal.height
         )
 
-        let triggerMarginX: CGFloat = isDragging ? 44 : 8
-        let triggerMarginY: CGFloat = isDragging ? 36 : 8
+        let triggerMarginX: CGFloat = isDragging ? 16 : 0
+        let triggerMarginY: CGFloat = isDragging ? 16 : 0
         let triggerRect = collapsedScreenRect.insetBy(dx: -triggerMarginX, dy: -triggerMarginY)
 
         if store.isExpanded {
