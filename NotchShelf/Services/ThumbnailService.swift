@@ -58,6 +58,10 @@ final class ThumbnailService {
         }
     }
 
+    func removeCache(for url: URL) {
+        cache.removeValue(forKey: url.standardizedFileURL)
+    }
+
     func clearCache() {
         cache.removeAll()
     }

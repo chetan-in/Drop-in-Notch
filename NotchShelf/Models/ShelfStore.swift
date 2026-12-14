@@ -116,6 +116,7 @@ final class ShelfStore: ObservableObject {
             let removedCategory = items[index].category
             let url = items[index].url
             stopAccessingIfNeeded(url: url)
+            thumbnailService.removeCache(for: url)
             items.remove(at: index)
             saveBookmarks()
 
@@ -135,6 +136,7 @@ final class ShelfStore: ObservableObject {
         for item in items {
             stopAccessingIfNeeded(url: item.url)
         }
+        thumbnailService.clearCache()
         items.removeAll()
         notes.removeAll()
         expandedGroupCategory = nil

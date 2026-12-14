@@ -81,6 +81,9 @@ final class DragMonitor {
             return
         case .leftMouseUp:
             stopActiveDragTimer()
+            if store.isDraggingOut {
+                store.isDraggingOut = false
+            }
             evaluateProximity(isDragging: false, force: true)
             return
         default:
