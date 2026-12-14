@@ -2,7 +2,7 @@
 
 A lightweight, native macOS utility that turns your MacBook hardware notch (or top-center screen edge on non-notch displays) into a temporary holding shelf for files, folders, and text notes.
 
-![NotchShelf Overview](docs/images/notch-overview.svg)
+![NotchShelf Overview](docs/images/notch-overview.png)
 
 ---
 
@@ -17,9 +17,9 @@ A lightweight, native macOS utility that turns your MacBook hardware notch (or t
 - **Continuous Edge Glow & Themes:** When items are parked in the notch, the edges pulse with a customizable fade-and-glow animation (color, size, opacity, speed, duration, delay, offset) and theme presets (`Obsidian`, `Midnight`, `Graphite`, `Emerald`).
 - **Finder Right-Click Service & Persistence:** Persists file references across restarts via Security-Scoped Bookmarks in `UserDefaults` (never duplicating files), and supports Finder **Services → Add to NotchShelf**.
 
-![Groups and Shake & Drop](docs/images/groups-and-shake.svg)
+![Groups and Shake & Drop](docs/images/groups-and-shake.gif)
 
-> **Tip for Demo Media:** You can replace or supplement the SVG previews above with a live screen recording (`.gif` or `.mp4`) captured via `⌘⇧5` on your MacBook.
+[Watch full MP4 demo](docs/images/groups-and-shake.mp4)
 
 ---
 
