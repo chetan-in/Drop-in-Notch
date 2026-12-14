@@ -83,3 +83,12 @@ open /Applications/NotchShelf.app
 ```
 
 Once installed in `/Applications`, right-clicking any file or folder in Finder exposes **Services → Add to NotchShelf**.
+
+### Creating the Installer (`.dmg`)
+
+```zsh
+./scripts/create-installer.sh
+open dist/NotchShelf-0.1.0.dmg
+```
+
+This builds the release `NotchShelf.app` bundle (with `AppIcon.icns`) and packages it into `dist/NotchShelf-0.1.0.dmg` alongside an `Applications` shortcut for drag-and-drop installation.
