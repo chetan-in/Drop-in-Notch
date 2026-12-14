@@ -242,28 +242,67 @@ struct NotchContainerView: View {
 
     private var shelfItemsView: some View {
         ZStack {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(store.items) { item in
-                        ShelfItemCard(
-                            item: item,
-                            onRemove: {
-                                store.remove(id: item.id)
-                            },
-                            onDragStarted: {
-                                store.isDraggingOut = true
-                            },
-                            onDragCompleted: { operation in
-                                store.isDraggingOut = false
-                                store.handleDragOutCompleted(for: item.id, operation: operation)
+            VStack(spacing: 4) {
+                if settings.groupFilesByType, let expandedCategory = store.expandedGroupCategory {
+                    HStack(spacing: 6) {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) {
+                                store.expandedGroupCategory = nil
                             }
-                        )
+                        } label: {
+                            Label("All Groups", systemImage: "chevron.left")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.85))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color.white.opacity(0.12), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Label(expandedCategory.rawValue, systemImage: expandedCategory.symbolName)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.7))
+
+                        Spacer()
                     }
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        if settings.groupFilesByType {
+                            if let expandedCategory = store.expandedGroupCategory {
+                                ForEach(store.items.filter { $0.category == expandedCategory }) { item in
+                                    itemCard(for: item)
+                                }
+                            } else {
+                                ForEach(groupedCategories, id: \.category) { group in
+                                    if group.items.count > 1 {
+                                        ShelfGroupCard(
+                                            category: group.category,
+                                            items: group.items,
+                                            onExpand: {
+                                                withAnimation(.easeInOut(duration: 0.15)) {
+                                                    store.expandedGroupCategory = group.category
+                                                }
+                                            }
+                                        )
+                                    } else if let single = group.items.first {
+                                        itemCard(for: single)
+                                    }
+                                }
+                            }
+                        } else {
+                            ForEach(store.items) { item in
+                                itemCard(for: item)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 4)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .opacity(store.isDropTargeted ? 0.35 : 1.0)
 
             if store.isDropTargeted {
@@ -276,6 +315,30 @@ struct NotchContainerView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
         }
+    }
+
+    private var groupedCategories: [(category: ShelfFileCategory, items: [ShelfItem])] {
+        let grouped = Dictionary(grouping: store.items, by: \.category)
+        return ShelfFileCategory.allCases.compactMap { category in
+            guard let items = grouped[category], !items.isEmpty else { return nil }
+            return (category: category, items: items)
+        }
+    }
+
+    private func itemCard(for item: ShelfItem) -> some View {
+        ShelfItemCard(
+            item: item,
+            onRemove: {
+                store.remove(id: item.id)
+            },
+            onDragStarted: {
+                store.isDraggingOut = true
+            },
+            onDragCompleted: { operation in
+                store.isDraggingOut = false
+                store.handleDragOutCompleted(for: item.id, operation: operation)
+            }
+        )
     }
 
     @ViewBuilder

@@ -5,6 +5,7 @@ import os
 @MainActor
 final class DragMonitor {
     private let store: ShelfStore
+    private let onShakeDetected: ((NSPoint) -> Void)?
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "DragMonitor")
 
     private var globalMonitor: Any?
@@ -13,12 +14,19 @@ final class DragMonitor {
     private var lastCheckTime: CFTimeInterval = 0
     private var collapseWorkItem: DispatchWorkItem?
 
+    // Shake detection state while left mouse button is held down.
+    private var lastShakeSamplePoint: NSPoint?
+    private var lastHorizontalDirection: Int = 0
+    private var reversalTimestamps: [CFTimeInterval] = []
+    private var lastShakeTriggerTime: CFTimeInterval = 0
+
     /// Minimum interval between proximity evaluations (~33 Hz) to keep idle CPU near zero.
     private let throttleInterval: CFTimeInterval = 0.03
     private let collapseDelay: TimeInterval = 0.25
 
-    init(store: ShelfStore) {
+    init(store: ShelfStore, onShakeDetected: ((NSPoint) -> Void)? = nil) {
         self.store = store
+        self.onShakeDetected = onShakeDetected
     }
 
     func start() {
@@ -99,6 +107,7 @@ final class DragMonitor {
                     return
                 }
                 self.evaluateProximity(isDragging: true, force: false)
+                self.evaluateShake(at: NSEvent.mouseLocation)
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -108,6 +117,53 @@ final class DragMonitor {
     private func stopActiveDragTimer() {
         activeDragTimer?.invalidate()
         activeDragTimer = nil
+        resetShakeState()
+    }
+
+    private func resetShakeState() {
+        lastShakeSamplePoint = nil
+        lastHorizontalDirection = 0
+        reversalTimestamps.removeAll()
+    }
+
+    private func evaluateShake(at location: NSPoint) {
+        guard store.settings.shakeToDropEnabled, !store.isDraggingOut else {
+            resetShakeState()
+            return
+        }
+
+        let now = CACurrentMediaTime()
+        if now - lastShakeTriggerTime < 1.2 {
+            return
+        }
+
+        guard let previous = lastShakeSamplePoint else {
+            lastShakeSamplePoint = location
+            return
+        }
+
+        let dx = location.x - previous.x
+        let dy = location.y - previous.y
+        // Require intentional horizontal movement amplitude to avoid jitter false positives.
+        guard abs(dx) >= 14, abs(dx) >= abs(dy) * 0.6 else {
+            return
+        }
+
+        lastShakeSamplePoint = location
+        let direction = dx > 0 ? 1 : -1
+
+        if lastHorizontalDirection != 0 && direction != lastHorizontalDirection {
+            reversalTimestamps.append(now)
+            reversalTimestamps.removeAll { now - $0 > 0.55 }
+
+            if reversalTimestamps.count >= 3 {
+                lastShakeTriggerTime = now
+                resetShakeState()
+                onShakeDetected?(location)
+            }
+        }
+
+        lastHorizontalDirection = direction
     }
 
     private func evaluateProximity(isDragging: Bool, force: Bool) {

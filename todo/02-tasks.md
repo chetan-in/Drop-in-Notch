@@ -45,11 +45,12 @@
 - [x] Settings - Toggle for auto hide when all items are removed from notch. 
 
 ## Milestone 7: Advanced Features Shake and Drop
-- [ ] Add option to group files by type (e.g., images, documents, etc.) on the notch.
-- [ ] Add shake and drop feature 
-- [ ] When file folder is picked and shaked the small drop window will open below the file folder with animation and we can drop the file folder in that window.
-- [ ] when we drop the file folder in the drop window it should automatically be added to the notch.
-- [ ] Add Groups Feature - Same types should be in the same group and overlapped.
-- [ ] when click on the group it should expand and show all the items in the group.
-- [ ] when click on the x button it should remove the item from the group.
-- [ ] when all items are removed from the group it should close the group. 
+- [x] Add option to group files by type (e.g., images, documents, etc.) on the notch.
+- [x] Add shake and drop feature - When file or folder is picked and shaked the small window will open near the file/folder with animation and we can drop the file/folder in that window.
+- [x] when we drop the file/folder in the drop window it should automatically be added to the notch.
+- [x] Add Groups Feature - Same types should be in the same group and overlapped.
+- [x] when click on the group it should expand and show all the items in the group.
+- [x] when click on the x button it should remove the item from the group.
+- [x] when all items are removed from the group it should close the group. 
+- [x] there should be option to close the window using x button in the top left corner of the popped up window.
+- [x] Give toggle button for this feature in the settings.

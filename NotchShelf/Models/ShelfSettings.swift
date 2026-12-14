@@ -89,6 +89,14 @@ final class ShelfSettings: ObservableObject {
         didSet { defaults.set(autoHideWhenEmpty, forKey: Keys.autoHideWhenEmpty) }
     }
 
+    @Published var groupFilesByType: Bool {
+        didSet { defaults.set(groupFilesByType, forKey: Keys.groupFilesByType) }
+    }
+
+    @Published var shakeToDropEnabled: Bool {
+        didSet { defaults.set(shakeToDropEnabled, forKey: Keys.shakeToDropEnabled) }
+    }
+
     private let defaults = UserDefaults.standard
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "ShelfSettings")
 
@@ -105,6 +113,8 @@ final class ShelfSettings: ObservableObject {
         static let launchAtLogin = "NotchShelf.settings.launchAtLogin"
         static let autoExpandOnDrag = "NotchShelf.settings.autoExpandOnDrag"
         static let autoHideWhenEmpty = "NotchShelf.settings.autoHideWhenEmpty"
+        static let groupFilesByType = "NotchShelf.settings.groupFilesByType"
+        static let shakeToDropEnabled = "NotchShelf.settings.shakeToDropEnabled"
     }
 
     init() {
@@ -122,6 +132,8 @@ final class ShelfSettings: ObservableObject {
         self.launchAtLogin = defaults.bool(forKey: Keys.launchAtLogin)
         self.autoExpandOnDrag = defaults.object(forKey: Keys.autoExpandOnDrag) != nil ? defaults.bool(forKey: Keys.autoExpandOnDrag) : true
         self.autoHideWhenEmpty = defaults.bool(forKey: Keys.autoHideWhenEmpty)
+        self.groupFilesByType = defaults.object(forKey: Keys.groupFilesByType) != nil ? defaults.bool(forKey: Keys.groupFilesByType) : true
+        self.shakeToDropEnabled = defaults.object(forKey: Keys.shakeToDropEnabled) != nil ? defaults.bool(forKey: Keys.shakeToDropEnabled) : true
     }
 
     var glowColor: Color {
@@ -142,6 +154,8 @@ final class ShelfSettings: ObservableObject {
         launchAtLogin = false
         autoExpandOnDrag = true
         autoHideWhenEmpty = false
+        groupFilesByType = true
+        shakeToDropEnabled = true
     }
 
     private func applyLaunchAtLogin(_ enabled: Bool) {

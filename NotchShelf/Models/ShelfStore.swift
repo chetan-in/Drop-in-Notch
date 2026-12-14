@@ -14,6 +14,7 @@ final class ShelfStore: ObservableObject {
     @Published private(set) var items: [ShelfItem] = []
     @Published private(set) var notes: [TextNote] = []
     @Published var activeTab: ShelfTab = .files
+    @Published var expandedGroupCategory: ShelfFileCategory?
     @Published var isExpanded: Bool = false
     @Published var isDropTargeted: Bool = false
     @Published var isDraggingOut: Bool = false
@@ -109,13 +110,20 @@ final class ShelfStore: ObservableObject {
         autoHideIfNeeded()
     }
 
-    /// Removes a single item by its identifier.
+    /// Removes a single item by its identifier and closes the expanded group if it becomes empty.
     func remove(id: UUID) {
         if let index = items.firstIndex(where: { $0.id == id }) {
+            let removedCategory = items[index].category
             let url = items[index].url
             stopAccessingIfNeeded(url: url)
             items.remove(at: index)
             saveBookmarks()
+
+            if expandedGroupCategory == removedCategory &&
+                !items.contains(where: { $0.category == removedCategory }) {
+                expandedGroupCategory = nil
+            }
+
             logger.info("Removed item \(id.uuidString, privacy: .public); total: \(self.items.count)")
             autoHideIfNeeded()
         }
@@ -129,6 +137,7 @@ final class ShelfStore: ObservableObject {
         }
         items.removeAll()
         notes.removeAll()
+        expandedGroupCategory = nil
         saveBookmarks()
         saveNotes()
         logger.info("Cleared all files and notes from shelf.")

@@ -83,6 +83,8 @@ struct SettingsView: View {
                     Toggle("Auto-expand when dragging files", isOn: $settings.autoExpandOnDrag)
                     Toggle("Auto-hide when all items are removed", isOn: $settings.autoHideWhenEmpty)
                     Toggle("Auto-remove item after dragging out", isOn: $store.autoRemoveOnDragOut)
+                    Toggle("Group files by type on notch", isOn: $settings.groupFilesByType)
+                    Toggle("Enable Shake & Drop floating window", isOn: $settings.shakeToDropEnabled)
                 }
             }
             .formStyle(.grouped)

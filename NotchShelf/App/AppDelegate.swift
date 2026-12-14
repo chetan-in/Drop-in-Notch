@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "AppDelegate")
     private var notchPanel: NotchPanel?
     private var settingsWindow: NSWindow?
+    private var shakeDropController: ShakeDropController?
     private var dragMonitor: DragMonitor?
     private var cancellables = Set<AnyCancellable>()
 
@@ -51,7 +52,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, Obse
         observeStore()
         observeScreenChanges()
 
-        let monitor = DragMonitor(store: store)
+        let shakeController = ShakeDropController(store: store)
+        shakeDropController = shakeController
+
+        let monitor = DragMonitor(store: store) { [weak self] location in
+            self?.shakeDropController?.showNear(mouseLocation: location)
+        }
         monitor.start()
         dragMonitor = monitor
 
