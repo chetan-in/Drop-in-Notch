@@ -7,10 +7,10 @@
 - [x] Add `MenuBarExtra` with "Toggle Shelf", "Clear All", and "Quit" actions.
 
 ## Milestone 2: Expand/Collapse & Drag-In
-- [ ] Build `NotchContainerView` with smooth SwiftUI spring animations between collapsed pill and expanded shelf.
-- [ ] Implement `DragMonitor` using `NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .mouseMoved])` to expand when hovering or dragging near the notch.
-- [ ] Implement `DropZoneView` (`NSDraggingDestination`) to accept multiple files and folders (`NSPasteboard.PasteboardType.fileURL`).
-- [ ] Create `ShelfItem` and `ShelfStore` to hold dropped URLs and handle duplicate prevention.
+- [x] Build `NotchContainerView` with smooth SwiftUI spring animations between collapsed pill and expanded shelf.
+- [x] Implement `DragMonitor` using `NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .mouseMoved])` to expand when hovering or dragging near the notch.
+- [x] Implement `DropZoneView` (`NSDraggingDestination`) to accept multiple files and folders (`NSPasteboard.PasteboardType.fileURL`).
+- [x] Create `ShelfItem` and `ShelfStore` to hold dropped URLs and handle duplicate prevention.
 
 ## Milestone 3: Thumbnails & Drag-Out
 - [ ] Build `ThumbnailService` using `QLThumbnailGenerator` for crisp async file/folder previews.

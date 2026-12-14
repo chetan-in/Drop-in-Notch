@@ -8,12 +8,13 @@ struct NotchShelfApp: App {
     var body: some Scene {
         MenuBarExtra("NotchShelf", systemImage: "tray.and.arrow.down.fill") {
             Button("Toggle Shelf") {
-                appDelegate.toggleShelf()
+                appDelegate.store.toggleExpanded()
             }
 
             Button("Clear All") {
-                appDelegate.clearAll()
+                appDelegate.store.clearAll()
             }
+            .disabled(appDelegate.store.items.isEmpty)
 
             Divider()
 
