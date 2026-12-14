@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 
 /// SwiftUI wrapper around an AppKit `NSDraggingDestination` view accepting multiple files and folders.
@@ -29,6 +30,7 @@ struct DropZoneView: NSViewRepresentable {
 class DropTargetNSView: NSView {
     var onDropTargetedChanged: ((Bool) -> Void)?
     var onFilesDropped: (([URL]) -> Void)?
+    private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "DropTargetNSView")
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -44,6 +46,7 @@ class DropTargetNSView: NSView {
         guard canReadFileURLs(from: sender.draggingPasteboard) else {
             return []
         }
+        logger.debug("draggingEntered with file URL(s)")
         onDropTargetedChanged?(true)
         return .copy
     }
@@ -66,6 +69,7 @@ class DropTargetNSView: NSView {
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let urls = extractFileURLs(from: sender.draggingPasteboard)
         onDropTargetedChanged?(false)
+        logger.info("performDragOperation received \(urls.count) file URL(s)")
         guard !urls.isEmpty else { return false }
         onFilesDropped?(urls)
         return true

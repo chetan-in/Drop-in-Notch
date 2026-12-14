@@ -43,7 +43,9 @@ final class NotchPanel: NSPanel {
 
     private func configurePanel() {
         isFloatingPanel = true
-        level = .screenSaver
+        // Must stay below kCGDraggingWindowLevel (500) so CoreDrag delivers NSDraggingDestination events,
+        // while sitting above the menu bar (.statusBar = 25).
+        level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         collectionBehavior = [
             .canJoinAllSpaces,
             .fullScreenAuxiliary,
