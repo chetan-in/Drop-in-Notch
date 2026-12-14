@@ -9,9 +9,6 @@ struct ScreenGeometry {
     /// Fallback pill dimensions for displays without a hardware notch.
     static let fallbackPillSize = CGSize(width: 180, height: 28)
 
-    /// Extra horizontal padding around the hardware notch so the collapsed pill peeks out subtly.
-    private static let notchPillHorizontalPadding: CGFloat = 24
-
     /// Returns the preferred target screen (screen containing the mouse cursor, or main screen).
     static func targetScreen() -> NSScreen? {
         let mouseLocation = NSEvent.mouseLocation
@@ -55,7 +52,7 @@ struct ScreenGeometry {
     /// Returns the collapsed pill rect in `NotchPanel` local `NSView` coordinates (bottom-left origin).
     static func collapsedRect(on screen: NSScreen, in panelBounds: NSRect) -> NSRect {
         let notch = notchSize(on: screen)
-        let width = min(panelBounds.width, notch.width + (hasNotch(on: screen) ? notchPillHorizontalPadding : 0))
+        let width = min(panelBounds.width, notch.width)
         let height = min(panelBounds.height, notch.height)
         let originX = round(panelBounds.midX - width / 2)
         let originY = panelBounds.maxY - height

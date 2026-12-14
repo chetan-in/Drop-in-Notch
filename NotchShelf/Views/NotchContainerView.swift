@@ -29,7 +29,9 @@ struct NotchContainerView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
                             .strokeBorder(
-                                store.isDropTargeted ? Color.accentColor : Color.white.opacity(0.14),
+                                store.isDropTargeted
+                                    ? Color.accentColor
+                                    : Color.white.opacity(store.isExpanded ? 0.14 : 0),
                                 lineWidth: store.isDropTargeted ? 2 : 1
                             )
                     )
