@@ -20,6 +20,14 @@ struct NotchContainerView: View {
 
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !store.hasAnyContent)) { context in
             let glowStrength = glowLevel(at: context.date)
+            let collapsedGlowWidthPadding: CGFloat = (!store.isExpanded && store.hasAnyContent) ? 4 : 0
+            let collapsedGlowHeightPadding: CGFloat = (!store.isExpanded && store.hasAnyContent) ? 2 : 0
+            let targetWidth = store.isExpanded
+                ? ScreenGeometry.expandedSize.width
+                : (collapsed.width + collapsedGlowWidthPadding)
+            let targetHeight = store.isExpanded
+                ? ScreenGeometry.expandedSize.height
+                : (collapsed.height + collapsedGlowHeightPadding)
 
             ZStack(alignment: .top) {
                 Color.clear
@@ -31,30 +39,27 @@ struct NotchContainerView: View {
                             RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
                                 .fill(store.isDropTargeted ? Color.accentColor.opacity(0.14) : Color.clear)
                         )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
-                                .strokeBorder(
-                                    edgeBorderColor(glowStrength: glowStrength),
-                                    lineWidth: edgeBorderWidth(glowStrength: glowStrength)
-                                )
-                        )
-                        .shadow(
-                            color: store.hasAnyContent
-                                ? Color.accentColor.opacity(0.25 + 0.55 * glowStrength)
-                                : .clear,
-                            radius: store.hasAnyContent ? (4 + 8 * glowStrength) : 0
-                        )
 
                     if store.isExpanded {
                         expandedContent(topInset: notchHeight)
                             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                     }
                 }
-                .frame(
-                    width: store.isExpanded ? ScreenGeometry.expandedSize.width : collapsed.width,
-                    height: store.isExpanded ? ScreenGeometry.expandedSize.height : collapsed.height
-                )
+                .frame(width: targetWidth, height: targetHeight)
                 .clipShape(RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
+                        .strokeBorder(
+                            edgeBorderColor(glowStrength: glowStrength),
+                            lineWidth: edgeBorderWidth(glowStrength: glowStrength)
+                        )
+                )
+                .shadow(
+                    color: store.hasAnyContent
+                        ? Color.accentColor.opacity(0.35 + 0.65 * glowStrength)
+                        : .clear,
+                    radius: store.hasAnyContent ? (4 + 8 * glowStrength) : 0
+                )
                 .animation(.spring(response: 0.32, dampingFraction: 0.8), value: store.isExpanded)
                 .animation(.easeInOut(duration: 0.15), value: store.isDropTargeted)
             }
