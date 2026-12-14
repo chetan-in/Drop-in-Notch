@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     private let logger = Logger(subsystem: "com.chetan.NotchShelf", category: "AppDelegate")
     private var notchPanel: NotchPanel?
+    private var settingsWindow: NSWindow?
     private var dragMonitor: DragMonitor?
     private var cancellables = Set<AnyCancellable>()
 
@@ -23,7 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
             return
         }
 
-        let rootView = NotchContainerView(store: store)
+        let rootView = NotchContainerView(
+            store: store,
+            settings: store.settings,
+            onOpenSettings: { [weak self] in
+                self?.openSettings()
+            }
+        )
         let panel = NotchPanel(screen: screen, rootView: rootView)
         panel.configureDropHandlers(
             onDropTargetedChanged: { [weak self] targeted in
@@ -53,6 +60,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationWillTerminate(_ notification: Notification) {
         dragMonitor?.stop()
+    }
+
+    func openSettings() {
+        if let settingsWindow {
+            settingsWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let settingsView = SettingsView(store: store, settings: store.settings)
+        let hostingController = NSHostingController(rootView: settingsView)
+        let window = NSWindow(contentViewController: hostingController)
+        window.title = "NotchShelf Settings"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow = window
     }
 
     /// Finder / macOS Services entry point for right-click -> Services -> "Add to NotchShelf".

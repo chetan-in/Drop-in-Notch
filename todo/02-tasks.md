@@ -29,4 +29,27 @@
 - [x] When right click on file or folder show option to add them to the notch.
 - [x] When item is in the notch make edges of the notch glow for 2 secs with animation.
 
+## Milestone 6: Settings
+- [x] Add settings icon in the top right of the window. Click on setting icon will open a popup window to set the app setting.
+- [x] Settings - Change the color theme of the app.
+- [x] Settings - Change the color of the glow animation.
+- [x] Settings - Change the size of the glow animation.
+- [x] Settings - Change the opacity of the glow animation.
+- [x] Settings - Change the glow animation speed.
+- [x] Settings - Change the glow animation duration.
+- [x] Settings - Change the glow animation delay.
+- [x] Settings - Change the glow animation offset.
+- [x] Settings - Toggle for remove everything from notch on drop.
+- [x] Settings - Toggle for start on login.
+- [x] Settings - Toggle for auto expand when dragging files over the expanded notch.
+- [x] Settings - Toggle for auto hide when all items are removed from notch. 
 
+## Milestone 7: Advanced Features Shake and Drop
+- [ ] Add option to group files by type (e.g., images, documents, etc.) on the notch.
+- [ ] Add shake and drop feature 
+- [ ] When file folder is picked and shaked the small drop window will open below the file folder with animation and we can drop the file folder in that window.
+- [ ] when we drop the file folder in the drop window it should automatically be added to the notch.
+- [ ] Add Groups Feature - Same types should be in the same group and overlapped.
+- [ ] when click on the group it should expand and show all the items in the group.
+- [ ] when click on the x button it should remove the item from the group.
+- [ ] when all items are removed from the group it should close the group. 

@@ -5,6 +5,8 @@ import SwiftUI
 /// with Files/Notes tabs and continuous edge glow when items are parked in the notch.
 struct NotchContainerView: View {
     @ObservedObject var store: ShelfStore
+    @ObservedObject var settings: ShelfSettings
+    let onOpenSettings: () -> Void
     @StateObject private var noteDraft = NoteDraftModel()
 
     var body: some View {
@@ -20,8 +22,9 @@ struct NotchContainerView: View {
 
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !store.hasAnyContent)) { context in
             let glowStrength = glowLevel(at: context.date)
-            let collapsedGlowWidthPadding: CGFloat = (!store.isExpanded && store.hasAnyContent) ? 4 : 0
-            let collapsedGlowHeightPadding: CGFloat = (!store.isExpanded && store.hasAnyContent) ? 2 : 0
+            let offsetPadding = store.hasAnyContent ? CGFloat(settings.glowOffset) : 0
+            let collapsedGlowWidthPadding: CGFloat = (!store.isExpanded && store.hasAnyContent) ? (2 + offsetPadding * 2) : 0
+            let collapsedGlowHeightPadding: CGFloat = (!store.isExpanded && store.hasAnyContent) ? (1 + offsetPadding) : 0
             let targetWidth = store.isExpanded
                 ? ScreenGeometry.expandedSize.width
                 : (collapsed.width + collapsedGlowWidthPadding)
@@ -34,10 +37,10 @@ struct NotchContainerView: View {
 
                 ZStack(alignment: .top) {
                     RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
-                        .fill(Color.black.opacity(0.92))
+                        .fill(settings.theme.backgroundColor)
                         .overlay(
                             RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
-                                .fill(store.isDropTargeted ? Color.accentColor.opacity(0.14) : Color.clear)
+                                .fill(store.isDropTargeted ? settings.glowColor.opacity(0.14) : Color.clear)
                         )
 
                     if store.isExpanded {
@@ -53,12 +56,13 @@ struct NotchContainerView: View {
                             edgeBorderColor(glowStrength: glowStrength),
                             lineWidth: edgeBorderWidth(glowStrength: glowStrength)
                         )
+                        .padding(store.hasAnyContent ? -CGFloat(settings.glowOffset) * 0.25 : 0)
                 )
                 .shadow(
                     color: store.hasAnyContent
-                        ? Color.accentColor.opacity(0.35 + 0.65 * glowStrength)
+                        ? settings.glowColor.opacity(settings.glowOpacity * (0.25 + 0.75 * glowStrength))
                         : .clear,
-                    radius: store.hasAnyContent ? (4 + 8 * glowStrength) : 0
+                    radius: store.hasAnyContent ? CGFloat(settings.glowSize) * (0.4 + 0.6 * glowStrength) : 0
                 )
                 .animation(.spring(response: 0.32, dampingFraction: 0.8), value: store.isExpanded)
                 .animation(.easeInOut(duration: 0.15), value: store.isDropTargeted)
@@ -73,17 +77,19 @@ struct NotchContainerView: View {
 
     private func glowLevel(at date: Date) -> Double {
         guard store.hasAnyContent else { return 0 }
-        // Continuous 2-second fade-in / fade-out cycle.
-        let phase = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.0)
-        return 0.5 - 0.5 * cos(phase * .pi)
+        let activeDuration = max(0.2, settings.glowDuration / max(0.25, settings.glowSpeed))
+        let cycle = activeDuration + max(0.0, settings.glowDelay)
+        let phase = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: cycle)
+        guard phase <= activeDuration else { return 0 }
+        return 0.5 - 0.5 * cos((phase / activeDuration) * 2.0 * .pi)
     }
 
     private func edgeBorderColor(glowStrength: Double) -> Color {
         if store.isDropTargeted {
-            return Color.accentColor
+            return settings.glowColor
         }
         if store.hasAnyContent {
-            return Color.accentColor.opacity(0.3 + 0.7 * glowStrength)
+            return settings.glowColor.opacity(settings.glowOpacity * (0.3 + 0.7 * glowStrength))
         }
         return Color.white.opacity(store.isExpanded ? 0.14 : 0)
     }
@@ -175,6 +181,16 @@ struct NotchContainerView: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Button(action: onOpenSettings) {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 22, height: 22)
+                    .background(Color.white.opacity(0.12), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Settings")
         }
         .padding(.horizontal, 16)
     }

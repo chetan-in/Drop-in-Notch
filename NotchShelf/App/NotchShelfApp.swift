@@ -30,6 +30,11 @@ struct NotchShelfApp: App {
 
             Divider()
 
+            Button("Settings...") {
+                appDelegate.openSettings()
+            }
+            .keyboardShortcut(",")
+
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }

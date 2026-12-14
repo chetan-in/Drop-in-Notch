@@ -146,6 +146,9 @@ final class DragMonitor {
                 scheduleCollapse(immediate: force)
             }
         } else if triggerRect.contains(mouseLocation) {
+            if isDragging && !store.settings.autoExpandOnDrag {
+                return
+            }
             cancelScheduledCollapse()
             store.setExpanded(true)
         }

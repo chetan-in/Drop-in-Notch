@@ -29,6 +29,8 @@ final class ShelfStore: ObservableObject {
         !items.isEmpty || !notes.isEmpty
     }
 
+    let settings = ShelfSettings()
+
     private static let autoRemoveKey = "NotchShelf.autoRemoveOnDragOut"
     private static let bookmarksKey = "NotchShelf.savedBookmarks"
     private static let notesKey = "NotchShelf.savedNotes"
@@ -51,6 +53,10 @@ final class ShelfStore: ObservableObject {
     /// Adds file/folder URLs to the shelf, skipping any standardized URL already present.
     func add(urls: [URL]) {
         guard !urls.isEmpty else { return }
+
+        if settings.removeAllOnDrop && hasAnyContent {
+            clearAll()
+        }
 
         var existingURLs = Set(items.map { $0.url.standardizedFileURL })
         var addedItems: [ShelfItem] = []
@@ -104,6 +110,7 @@ final class ShelfStore: ObservableObject {
         notes.removeAll { $0.id == id }
         saveNotes()
         logger.info("Removed text note \(id.uuidString, privacy: .public); total notes: \(self.notes.count)")
+        autoHideIfNeeded()
     }
 
     /// Removes a single item by its identifier.
@@ -114,6 +121,7 @@ final class ShelfStore: ObservableObject {
             items.remove(at: index)
             saveBookmarks()
             logger.info("Removed item \(id.uuidString, privacy: .public); total: \(self.items.count)")
+            autoHideIfNeeded()
         }
     }
 
@@ -128,6 +136,13 @@ final class ShelfStore: ObservableObject {
         saveBookmarks()
         saveNotes()
         logger.info("Cleared all files and notes from shelf.")
+        autoHideIfNeeded()
+    }
+
+    private func autoHideIfNeeded() {
+        if settings.autoHideWhenEmpty && !hasAnyContent {
+            setExpanded(false)
+        }
     }
 
     /// Updates the shelf expansion state.
