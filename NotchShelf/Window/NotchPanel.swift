@@ -106,6 +106,7 @@ final class NotchPanel: NSPanel {
 
     /// Updates the interactive hit-test region so transparent areas outside the pill/shelf pass clicks through.
     func updateHitRect(isExpanded: Bool) {
+        ignoresMouseEvents = !isExpanded
         let bounds = hitTestContainer.bounds
         if isExpanded {
             hitTestContainer.activeHitRect = ScreenGeometry.expandedRect(in: bounds)
