@@ -9,6 +9,7 @@ final class DragMonitor {
 
     private var globalMonitor: Any?
     private var localMonitor: Any?
+    private var activeDragTimer: Timer?
     private var lastCheckTime: CFTimeInterval = 0
     private var collapseWorkItem: DispatchWorkItem?
 
@@ -23,7 +24,12 @@ final class DragMonitor {
     func start() {
         guard globalMonitor == nil, localMonitor == nil else { return }
 
-        let mask: NSEvent.EventTypeMask = [.leftMouseDragged, .mouseMoved, .leftMouseUp]
+        let mask: NSEvent.EventTypeMask = [
+            .leftMouseDown,
+            .leftMouseDragged,
+            .mouseMoved,
+            .leftMouseUp
+        ]
 
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
             Task { @MainActor [weak self] in
@@ -42,6 +48,7 @@ final class DragMonitor {
     }
 
     func stop() {
+        stopActiveDragTimer()
         collapseWorkItem?.cancel()
         collapseWorkItem = nil
 
@@ -58,17 +65,49 @@ final class DragMonitor {
     }
 
     private func handle(event: NSEvent) {
-        if event.type == .leftMouseUp {
+        switch event.type {
+        case .leftMouseDown:
+            // Finder/CoreDrag sessions often suppress global .leftMouseDragged events;
+            // poll NSEvent.mouseLocation only while the left mouse button is held down.
+            startActiveDragTimer()
+            return
+        case .leftMouseUp:
+            stopActiveDragTimer()
             evaluateProximity(isDragging: false, force: true)
             return
+        default:
+            break
         }
 
         let now = CACurrentMediaTime()
         guard now - lastCheckTime >= throttleInterval else { return }
         lastCheckTime = now
 
-        let isDragging = event.type == .leftMouseDragged
+        let isDragging = event.type == .leftMouseDragged || (NSEvent.pressedMouseButtons & 1) != 0
         evaluateProximity(isDragging: isDragging, force: false)
+    }
+
+    private func startActiveDragTimer() {
+        guard activeDragTimer == nil else { return }
+        let timer = Timer.scheduledTimer(withTimeInterval: throttleInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                let isLeftButtonPressed = (NSEvent.pressedMouseButtons & 1) != 0
+                if !isLeftButtonPressed {
+                    self.stopActiveDragTimer()
+                    self.evaluateProximity(isDragging: false, force: true)
+                    return
+                }
+                self.evaluateProximity(isDragging: true, force: false)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        activeDragTimer = timer
+    }
+
+    private func stopActiveDragTimer() {
+        activeDragTimer?.invalidate()
+        activeDragTimer = nil
     }
 
     private func evaluateProximity(isDragging: Bool, force: Bool) {
@@ -95,8 +134,8 @@ final class DragMonitor {
             height: collapsedLocal.height
         )
 
-        let triggerMarginX: CGFloat = isDragging ? 24 : 6
-        let triggerMarginY: CGFloat = isDragging ? 18 : 6
+        let triggerMarginX: CGFloat = isDragging ? 44 : 8
+        let triggerMarginY: CGFloat = isDragging ? 36 : 8
         let triggerRect = collapsedScreenRect.insetBy(dx: -triggerMarginX, dy: -triggerMarginY)
 
         if store.isExpanded {
