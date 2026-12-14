@@ -24,7 +24,11 @@ final class ShelfStore: ObservableObject {
     private var activeSecurityScopedURLs: Set<URL> = []
 
     init() {
-        self.autoRemoveOnDragOut = UserDefaults.standard.bool(forKey: Self.autoRemoveKey)
+        if UserDefaults.standard.object(forKey: Self.autoRemoveKey) == nil {
+            self.autoRemoveOnDragOut = true
+        } else {
+            self.autoRemoveOnDragOut = UserDefaults.standard.bool(forKey: Self.autoRemoveKey)
+        }
         self.activeScreen = ScreenGeometry.targetScreen()
         restoreSavedItems()
     }
