@@ -13,10 +13,10 @@
 - [x] Create `ShelfItem` and `ShelfStore` to hold dropped URLs and handle duplicate prevention.
 
 ## Milestone 3: Thumbnails & Drag-Out
-- [ ] Build `ThumbnailService` using `QLThumbnailGenerator` for crisp async file/folder previews.
-- [ ] Build `ShelfItemCard` displaying thumbnail, truncated filename, and a hover "X" remove button.
-- [ ] Enable native drag-out from `ShelfItemCard` (`onDrag` / `NSDraggingSession`) so items can be dropped into Finder, Chrome, or Slack.
-- [ ] Add option to auto-remove items after dragging out (configurable toggle).
+- [x] Build `ThumbnailService` using `QLThumbnailGenerator` for crisp async file/folder previews.
+- [x] Build `ShelfItemCard` displaying thumbnail, truncated filename, and a hover "X" remove button.
+- [x] Enable native drag-out from `ShelfItemCard` (`onDrag` / `NSDraggingSession`) so items can be dropped into Finder, Chrome, or Slack.
+- [x] Add option to auto-remove items after dragging out (configurable toggle).
 
 ## Milestone 4: Polish & Persistence
 - [ ] Persist shelf items across app restarts using Security-Scoped Bookmarks in `UserDefaults`.

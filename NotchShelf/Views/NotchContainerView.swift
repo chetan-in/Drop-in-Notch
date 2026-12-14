@@ -83,29 +83,19 @@ struct NotchContainerView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(store.items) { item in
-                            HStack(spacing: 6) {
-                                Image(systemName: item.url.hasDirectoryPath ? "folder.fill" : "doc.fill")
-                                    .foregroundStyle(.white.opacity(0.85))
-                                Text(item.displayName)
-                                    .font(.caption)
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: 110, alignment: .leading)
-                                Button {
+                            ShelfItemCard(
+                                item: item,
+                                onRemove: {
                                     store.remove(id: item.id)
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.white.opacity(0.6))
+                                },
+                                onDragCompleted: { operation in
+                                    store.handleDragOutCompleted(for: item.id, operation: operation)
                                 }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            )
                         }
                     }
                     .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

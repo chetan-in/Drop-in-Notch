@@ -16,6 +16,14 @@ struct NotchShelfApp: App {
             }
             .disabled(appDelegate.store.items.isEmpty)
 
+            Toggle(
+                "Auto-Remove After Drag",
+                isOn: Binding(
+                    get: { appDelegate.store.autoRemoveOnDragOut },
+                    set: { appDelegate.store.autoRemoveOnDragOut = $0 }
+                )
+            )
+
             Divider()
 
             Button("Quit") {
