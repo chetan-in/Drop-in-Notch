@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var store: ShelfStore
     @ObservedObject var settings: ShelfSettings
+    var onClose: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -93,6 +94,10 @@ struct SettingsView: View {
                     settings.resetToDefaults()
                 }
                 Spacer()
+                if let onClose {
+                    Button("Done", action: onClose)
+                        .keyboardShortcut(.cancelAction)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
