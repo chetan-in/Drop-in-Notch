@@ -3,7 +3,7 @@ import Combine
 import os
 import SwiftUI
 
-/// Manages the `NotchPanel` lifecycle, `ShelfStore`, and global `DragMonitor`.
+/// Manages the `NotchPanel` lifecycle, `ShelfStore`, multi-monitor updates, and global `DragMonitor`.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let store = ShelfStore()
@@ -16,17 +16,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
 
-        guard let screen = ScreenGeometry.targetScreen() else {
+        guard let screen = store.activeScreen ?? ScreenGeometry.targetScreen() else {
             logger.error("No NSScreen available at launch; NotchPanel not created.")
             return
         }
 
-        let rootView = NotchContainerView(store: store, screen: screen)
+        let rootView = NotchContainerView(store: store)
         let panel = NotchPanel(screen: screen, rootView: rootView)
         panel.orderFrontRegardless()
         notchPanel = panel
 
         observeStore()
+        observeScreenChanges()
 
         let monitor = DragMonitor(store: store)
         monitor.start()
@@ -43,13 +44,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
         store.$isExpanded
             .removeDuplicates()
             .sink { [weak self] expanded in
+                self?.repositionPanel(isExpanded: expanded)
+            }
+            .store(in: &cancellables)
+
+        store.$activeScreen
+            .sink { [weak self] _ in
                 guard let self else { return }
-                if let screen = ScreenGeometry.targetScreen() {
-                    self.notchPanel?.position(on: screen, isExpanded: expanded)
-                } else {
-                    self.notchPanel?.updateHitRect(isExpanded: expanded)
+                self.repositionPanel(isExpanded: self.store.isExpanded)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func observeScreenChanges() {
+        NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let target = ScreenGeometry.targetScreen()
+                    self.store.updateActiveScreen(target)
+                    self.repositionPanel(isExpanded: self.store.isExpanded)
+                    self.logger.info("Screen parameters changed; repositioned NotchPanel.")
                 }
             }
             .store(in: &cancellables)
+    }
+
+    private func repositionPanel(isExpanded: Bool) {
+        if let screen = store.activeScreen ?? ScreenGeometry.targetScreen() {
+            notchPanel?.position(on: screen, isExpanded: isExpanded)
+        } else {
+            notchPanel?.updateHitRect(isExpanded: isExpanded)
+        }
     }
 }

@@ -19,6 +19,6 @@
 - [x] Add option to auto-remove items after dragging out (configurable toggle).
 
 ## Milestone 4: Polish & Persistence
-- [ ] Persist shelf items across app restarts using Security-Scoped Bookmarks in `UserDefaults`.
-- [ ] Handle multi-monitor setups (follow active screen or primary screen cleanly).
-- [ ] Add empty state UI and visual drop highlight when dragging files over the expanded notch.
+- [x] Persist shelf items across app restarts using Security-Scoped Bookmarks in `UserDefaults`.
+- [x] Handle multi-monitor setups (follow active screen or primary screen cleanly).
+- [x] Add empty state UI and visual drop highlight when dragging files over the expanded notch.

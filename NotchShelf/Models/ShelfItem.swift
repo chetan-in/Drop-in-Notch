@@ -5,6 +5,7 @@ import Foundation
 struct ShelfItem: Identifiable, Equatable {
     let id: UUID
     let url: URL
+    var bookmarkData: Data?
     let displayName: String
     let dateAdded: Date
     var thumbnail: NSImage?
@@ -12,6 +13,7 @@ struct ShelfItem: Identifiable, Equatable {
     init(
         id: UUID = UUID(),
         url: URL,
+        bookmarkData: Data? = nil,
         displayName: String? = nil,
         dateAdded: Date = Date(),
         thumbnail: NSImage? = nil
@@ -19,6 +21,7 @@ struct ShelfItem: Identifiable, Equatable {
         let standardized = url.standardizedFileURL
         self.id = id
         self.url = standardized
+        self.bookmarkData = bookmarkData
         self.displayName = displayName ?? standardized.lastPathComponent
         self.dateAdded = dateAdded
         self.thumbnail = thumbnail

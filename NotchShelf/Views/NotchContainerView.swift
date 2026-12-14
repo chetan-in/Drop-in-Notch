@@ -4,14 +4,17 @@ import SwiftUI
 /// Animated SwiftUI container transitioning smoothly between the collapsed notch pill and expanded shelf.
 struct NotchContainerView: View {
     @ObservedObject var store: ShelfStore
-    let screen: NSScreen
 
     var body: some View {
-        let collapsed = ScreenGeometry.collapsedRect(
-            on: screen,
-            in: NSRect(origin: .zero, size: ScreenGeometry.expandedSize)
-        )
-        let notchHeight = ScreenGeometry.notchSize(on: screen).height
+        let screen = store.activeScreen ?? ScreenGeometry.targetScreen()
+        let collapsed = screen.map {
+            ScreenGeometry.collapsedRect(
+                on: $0,
+                in: NSRect(origin: .zero, size: ScreenGeometry.expandedSize)
+            )
+        } ?? NSRect(origin: .zero, size: ScreenGeometry.fallbackPillSize)
+        let notchHeight = screen.map { ScreenGeometry.notchSize(on: $0).height }
+            ?? ScreenGeometry.fallbackPillSize.height
 
         ZStack(alignment: .top) {
             Color.clear
@@ -21,8 +24,12 @@ struct NotchContainerView: View {
                     .fill(Color.black.opacity(0.92))
                     .overlay(
                         RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
+                            .fill(store.isDropTargeted ? Color.accentColor.opacity(0.14) : Color.clear)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: store.isExpanded ? 20 : 12, style: .continuous)
                             .strokeBorder(
-                                store.isDropTargeted ? Color.accentColor.opacity(0.9) : Color.white.opacity(0.14),
+                                store.isDropTargeted ? Color.accentColor : Color.white.opacity(0.14),
                                 lineWidth: store.isDropTargeted ? 2 : 1
                             )
                     )
@@ -65,41 +72,81 @@ struct NotchContainerView: View {
 
     @ViewBuilder
     private func expandedContent(topInset: CGFloat) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Spacer()
                 .frame(height: max(12, topInset))
 
             if store.items.isEmpty {
-                VStack(spacing: 6) {
-                    Image(systemName: store.isDropTargeted ? "arrow.down.circle.fill" : "tray.and.arrow.down")
-                        .font(.system(size: 24))
-                        .foregroundStyle(store.isDropTargeted ? Color.accentColor : Color.white.opacity(0.65))
-                    Text(store.isDropTargeted ? "Release to add to shelf" : "Drop files or folders here")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.75))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                emptyStateView
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(store.items) { item in
-                            ShelfItemCard(
-                                item: item,
-                                onRemove: {
-                                    store.remove(id: item.id)
-                                },
-                                onDragCompleted: { operation in
-                                    store.handleDragOutCompleted(for: item.id, operation: operation)
-                                }
-                            )
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                shelfItemsView
             }
         }
         .padding(.bottom, 12)
+    }
+
+    private var emptyStateView: some View {
+        VStack(spacing: 6) {
+            Image(systemName: store.isDropTargeted ? "arrow.down.circle.fill" : "tray.and.arrow.down")
+                .font(.system(size: 24))
+                .foregroundStyle(store.isDropTargeted ? Color.accentColor : Color.white.opacity(0.68))
+
+            Text(store.isDropTargeted ? "Release to drop onto shelf" : "Drop files or folders here")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(store.isDropTargeted ? Color.white : Color.white.opacity(0.8))
+
+            if !store.isDropTargeted {
+                Text("Drag items out anytime to Finder, Slack, or Mail")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.48))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 16)
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(
+                    style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                )
+                .foregroundStyle(
+                    store.isDropTargeted ? Color.accentColor.opacity(0.8) : Color.white.opacity(0.16)
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+        }
+    }
+
+    private var shelfItemsView: some View {
+        ZStack {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(store.items) { item in
+                        ShelfItemCard(
+                            item: item,
+                            onRemove: {
+                                store.remove(id: item.id)
+                            },
+                            onDragCompleted: { operation in
+                                store.handleDragOutCompleted(for: item.id, operation: operation)
+                            }
+                        )
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(store.isDropTargeted ? 0.35 : 1.0)
+
+            if store.isDropTargeted {
+                Label("Drop to add to shelf", systemImage: "plus.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Color.accentColor.opacity(0.9), in: Capsule())
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
+            }
+        }
     }
 }

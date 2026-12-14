@@ -78,9 +78,14 @@ final class DragMonitor {
             return
         }
 
-        let panelFrame = ScreenGeometry.panelFrame(on: screen)
+        if !store.isExpanded {
+            store.updateActiveScreen(screen)
+        }
+
+        let targetScreen = store.activeScreen ?? screen
+        let panelFrame = ScreenGeometry.panelFrame(on: targetScreen)
         let collapsedLocal = ScreenGeometry.collapsedRect(
-            on: screen,
+            on: targetScreen,
             in: NSRect(origin: .zero, size: panelFrame.size)
         )
         let collapsedScreenRect = NSRect(
